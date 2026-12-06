@@ -1,0 +1,56 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Packaging and build output
+build/
+dist/
+*.egg-info/
+pip-wheel-metadata/
+
+# Local secrets and environment configuration
+.env
+.env.*
+!.env.example
+!.env.docker.example
+
+# Exported Docker images (large local delivery bundles)
+*.tar
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+
+# Editor and operating-system files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local browser verification artifacts
+.qa/
+
+# Private document originals and processing outputs
+/storage/uploads/*
+/storage/processed/*
+!/storage/uploads/.gitkeep
+!/storage/processed/.gitkeep
+
+
+datasets/

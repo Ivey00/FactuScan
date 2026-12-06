@@ -1,0 +1,21 @@
+# Build from the repository root to include the synthetic ML model.
+# Allow only runtime inputs; exclude secrets, uploads, datasets and host venvs.
+**
+!factu-scan-saas-backend/
+!factu-scan-saas-backend/Dockerfile
+!factu-scan-saas-backend/requirements.txt
+!factu-scan-saas-backend/alembic.ini
+!factu-scan-saas-backend/alembic/
+!factu-scan-saas-backend/alembic/**
+!factu-scan-saas-backend/app/
+!factu-scan-saas-backend/app/**
+!factu-scan-saas-backend/scripts/
+!factu-scan-saas-backend/scripts/cleanup_ui_account.py
+!scripts/
+!scripts/check-docker.py
+!storage/
+!storage/models/
+!storage/models/field-confidence-v1.joblib
+!storage/models/field-confidence-v1.json
+**/__pycache__/
+**/*.pyc

@@ -1,0 +1,11 @@
+# Optional development inbox; does not start or modify PostgreSQL/Redis.
+name: factuscan-mail
+services:
+  mailpit:
+    image: axllent/mailpit:v1.33.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    # No relay/forwarding configured. Messages stay in this local inbox.
+
