@@ -1,0 +1,56 @@
+:root {
+  --motion-instant: 100ms;
+  --motion-micro: 180ms;
+  --motion-component: 260ms;
+  --motion-page: 300ms;
+  --motion-complex: 480ms;
+  --motion-chart: 750ms;
+  --motion-stagger: 55ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes workspace-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes feedback-enter { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes skeleton-shimmer { to { transform: translateX(100%); } }
+@keyframes scan-pass { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(40px); } }
+@layer components {
+  .workspace-shell { transition: padding-left var(--motion-component) var(--ease-out); }
+  .workspace-sidebar { transition: width var(--motion-component) var(--ease-out), background-color var(--motion-component), border-color var(--motion-component); }
+  body, header { transition: background-color var(--motion-component), border-color var(--motion-component), color var(--motion-component); }
+  [data-slot="dialog-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="tooltip-content"] { animation-duration: var(--motion-component); transition-duration: var(--motion-component); }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--brand-button); transition: accent-color var(--motion-micro); }
+  [data-slot="tabs-content"]:not([hidden]) { animation: workspace-enter var(--motion-component) var(--ease-out); }
+  .soft-card { animation: workspace-enter var(--motion-component) var(--ease-out) both; transition: background-color var(--motion-component), border-color var(--motion-component), box-shadow var(--motion-micro); }
+  .bento-grid > :nth-child(2) { animation-delay: calc(var(--motion-stagger) * 1); }
+  .bento-grid > :nth-child(3) { animation-delay: calc(var(--motion-stagger) * 2); }
+  .bento-grid > :nth-child(4) { animation-delay: calc(var(--motion-stagger) * 3); }
+  .soft-button { transition: background-color var(--motion-micro), border-color var(--motion-micro), color var(--motion-micro), transform var(--motion-instant) var(--ease-out), box-shadow var(--motion-micro); }
+  .soft-button:active:not(:disabled) { transform: scale(0.98); }
+  .soft-tab { transition: background-color var(--motion-micro), color var(--motion-micro); }
+  .nav-item { position: relative; isolation: isolate; }
+  .nav-active { position: absolute; inset: 0; z-index: -1; border: 1px solid color-mix(in srgb, var(--brand) 15%, transparent); border-radius: inherit; background: var(--brand-light); }
+  .nav-item[aria-current="page"] { background: transparent; border-color: transparent; }
+  .upload-zone { transition: background-color var(--motion-micro), border-color var(--motion-micro), transform var(--motion-micro); }
+  .upload-zone[data-drag-active="true"] { background: color-mix(in srgb, var(--brand) 15%, var(--surface)); border-color: var(--brand); transform: scale(1.005); }
+  .motion-feedback, [role="alert"], [role="status"] { animation: feedback-enter var(--motion-component) var(--ease-out); }
+  .table-enter { animation: workspace-enter var(--motion-component) var(--ease-out); }
+  .scan-document { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 6px; flex-shrink: 0; width: 48px; height: 64px; padding: 8px; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+  .scan-document > span { display: block; height: 3px; border-radius: 2px; background: var(--muted); }
+  .scan-document > span:nth-child(2) { width: 70%; }
+  .scan-document > i { display: none; position: absolute; top: 9px; left: 0; right: 0; height: 2px; background: var(--brand); box-shadow: 0 0 8px color-mix(in srgb, var(--brand) 40%, transparent); }
+  .scan-document.is-scanning > i { display: block; animation: scan-pass 2s ease-in-out infinite; }
+  .motion-skeleton { position: relative; overflow: hidden; }
+  .motion-skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface) 55%, transparent), transparent); animation: skeleton-shimmer 1.6s ease-in-out infinite; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .soft-button:not(:disabled):hover { transform: translateY(-1px); }
+  .soft-button:not(:disabled):active { transform: scale(0.98); }
+  .action-card { transition: border-color var(--motion-micro), box-shadow var(--motion-micro); }
+  .action-card:hover { border-color: color-mix(in srgb, var(--brand) 35%, var(--border)); box-shadow: var(--shadow-popover); }
+  .directional-action svg { transition: transform var(--motion-micro) var(--ease-out); }
+  .directional-action:hover svg { transform: translate(2px, -2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .scan-document.is-scanning > i { animation: none !important; transform: translateY(20px); }
+  .soft-button:active, .soft-button:hover, .upload-zone[data-drag-active="true"] { transform: none !important; }
+}

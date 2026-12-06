@@ -13,6 +13,7 @@ import { ExtractionFields } from "./extraction-fields";
 import { InvoiceActions } from "./invoice-actions";
 import { InvoicePreview } from "./invoice-preview";
 import { StatusPill } from "./status-pill";
+import { OcrScanner } from "@/components/ui/motion";
 
 export function InvoiceDetail({ id }: { id: string }) {
   const { organization } = useOrganization();
@@ -31,7 +32,7 @@ export function InvoiceDetail({ id }: { id: string }) {
       <div className="min-w-0 max-w-full"><h1 className="font-heading line-clamp-2 text-2xl font-bold break-all sm:text-3xl">{invoice.original_filename}</h1><div className="mt-3 flex flex-wrap items-center gap-4"><StatusPill status={invoice.status} /><span className="text-xs text-[var(--muted-text)]">{invoice.page_count} page(s) · {invoice.attempts} tentative(s)</span></div></div>
       <InvoiceActions org={organization.id} invoice={invoice} dirty={dirty} onEditFields={() => setTab("verification")} />
     </div>
-    {invoice.status === "pending" && <SoftCard className="mb-5"><p role="status" className="text-sm">{invoice.processing ? "Lecture OCR en cours…" : "Document enregistré, en attente du worker OCR."}</p></SoftCard>}
+    {invoice.status === "pending" && <SoftCard className="mb-5"><OcrScanner processing={invoice.processing} /></SoftCard>}
     {invoice.processing_error && <SoftCard className="mb-5"><p role="alert" className="text-sm text-[var(--error)]">{invoice.processing_error}</p>{invoice.status === "failed" && <SoftButton className="mt-3" onClick={() => retry.mutate()} disabled={retry.isPending}>Relancer le traitement</SoftButton>}{retry.error && <p role="alert">{retry.error.message}</p>}</SoftCard>}
     <SoftTabs value={tab} onValueChange={value => setTab(String(value))} className="min-w-0 gap-4">
       <SoftTabsList aria-label="Sections de la facture">

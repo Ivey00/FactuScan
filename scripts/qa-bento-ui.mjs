@@ -7,13 +7,15 @@ import path from "node:path";
 import assert from "node:assert/strict";
 
 const output = path.resolve(".qa/bento");
+const baseUrl = process.env.FACTUSCAN_UI_URL ?? "http://localhost:3000";
 mkdirSync(output, { recursive: true });
 const browser = spawn(process.env.EDGE_PATH ?? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", [
   "--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=19224",
   `--user-data-dir=${mkdtempSync(path.join(tmpdir(), "factuscan-bento-"))}`, "about:blank",
 ], { windowsHide: true, stdio: "ignore" });
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-let socket, sequence = 0, empty = false, fail = false;
+let socket, sequence = 0, empty = false, fail = false, member = false, processing = false;
+const requests = [];
 const pending = new Map(), errors = [], results = [];
 const date = "2026-12-06T09:00:00Z";
 const user = { id: "ui-user", full_name: "Camille Martin", email: "camille@example.test" };
@@ -27,14 +29,29 @@ const documents = ["validated", "requires_validation", "pending", "read", "faile
 const values = { supplier: "Atelier Lumière", ice: "001234567890123", invoice_number: "FA-2026-001", invoice_date: "2026-12-06", amount_ht: "1000.00", amount_ttc: "1200.00", currency: "MAD", vat: [] };
 const fields = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, key === "vat" ? [] : { value, confidence: 0.98, source: "pdf_text" }]));
 const page = items => ({ items, total: items.length, page: 1, page_size: 10 });
+function dashboardFixture(url) {
+  const selected = empty ? [] : documents.filter(doc => !url.searchParams.get("client_folder_id") || doc.client_folder_id === url.searchParams.get("client_folder_id"));
+  const approved = selected.filter(doc => doc.status === "validated");
+  const currentClients = clients.filter(client => !url.searchParams.get("client_folder_id") || client.id === url.searchParams.get("client_folder_id"));
+  return { period: url.searchParams.get("period") ?? "all", generated_at: date,
+    total_invoices: selected.length, status_counts: Object.fromEntries(["pending","read","requires_validation","validated","failed","rejected"].map(status=>[status,selected.filter(d=>d.status===status).length])),
+    client_count: empty ? 0 : currentClients.length, supplier_count: empty ? 0 : Math.min(2,selected.length),
+    validated_amounts: approved.length ? [{currency:"MAD",total_ttc:"1200.00",average_ttc:"1200.00",invoice_count:approved.length}] : [],
+    invoices_outside_ttc: selected.length-approved.length,
+    monthly: [{month:"2026-10",invoices:0,validated:0},{month:"2026-11",invoices:0,validated:0},{month:"2026-12",invoices:selected.length,validated:approved.length}],
+    client_activity: empty ? [] : currentClients.map(client=>({id:client.id,name:client.name,invoices:selected.filter(d=>d.client_folder_id===client.id).length,validated:approved.filter(d=>d.client_folder_id===client.id).length})),
+    suppliers: empty ? [] : currentClients.map(client=>({name:"Atelier Lumière",client_id:client.id,client_name:client.name,invoices:1,validated:approved.filter(d=>d.client_folder_id===client.id).length})),
+  };
+}
 function response(url) {
   const p = url.pathname.replace("/api/v1", "");
-  if (p === "/auth/me") return { user, organizations: [organization] };
+  if (p === "/auth/me") return { user, organizations: [{ ...organization, role: member ? "member" : "owner" }] };
+  if (p === "/dashboard/statistics") return dashboardFixture(url);
   if (p === "/clients") return empty ? [] : clients;
   if (p === "/usage") return { month: "2026-12", pages: 32, limit: 5000 };
   if (p === "/invoices") return page(empty ? [] : documents.filter(item => (!url.searchParams.get("status") || item.status === url.searchParams.get("status")) && (!url.searchParams.get("search") || item.original_filename.includes(url.searchParams.get("search")))));
   if (p.endsWith("/review")) return { invoice_id: "invoice-0", revision: 1, status: "read", fields: values, confirmed_fields: [], issues: [], approval: null };
-  if (p === "/invoices/invoice-0") return { ...documents[0], status: "read", extraction: { version: 1, fields, raw_text: "Facture de démonstration pour inspection visuelle" }, issues: [], attempts: 1, processing: false };
+  if (p === "/invoices/invoice-0") return { ...documents[0], status: processing ? "pending" : "read", extraction: processing ? null : { version: 1, fields, raw_text: "Facture de démonstration pour inspection visuelle" }, issues: [], attempts: 1, processing };
   if (p === "/reviews/queue") return page(empty ? [] : documents.filter(item => ["read", "requires_validation"].includes(item.status)));
   if (p === "/exports/preview") return { eligible_count: 1, excluded_count: 5, can_export: true, plan: "pro", columns: [] };
   if (p.endsWith("/members")) return { members: [{ id: "member-0", user_id: user.id, ...user, role: "owner", joined_at: date }], member_limit: null };
@@ -59,11 +76,12 @@ async function until(check, label) {
   throw Error(`Timed out: ${label}`);
 }
 async function navigate(route) {
-  await command("Page.navigate", { url: `http://localhost:3000${route}` });
+  await command("Page.navigate", { url: `${baseUrl}${route}` });
   await until(() => evaluate(`location.pathname === ${JSON.stringify(route.split("?")[0])} && document.readyState === 'complete' && !!document.querySelector('h1, h2')`), route);
   await pause(600);
 }
 async function screenshot(name) {
+  if (name.includes("dashboard") || name.includes("analytics")) await pause(1000);
   const shot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
   writeFileSync(path.join(output, name + ".png"), Buffer.from(shot.data, "base64"));
 }
@@ -93,19 +111,43 @@ try {
     if (message.method === "Runtime.exceptionThrown") errors.push(message.params.exceptionDetails.exception?.description ?? message.params.exceptionDetails.text);
     if (message.method === "Fetch.requestPaused") {
       const { requestId, request } = message.params, url = new URL(request.url);
+      requests.push(url.pathname + url.search);
       if (url.pathname.endsWith("/file")) {
-        await command("Fetch.fulfillRequest", { requestId, responseCode: 200, responseHeaders: [{ name: "Content-Type", value: "application/pdf" }, { name: "Access-Control-Allow-Origin", value: "http://localhost:3000" }, { name: "Access-Control-Allow-Credentials", value: "true" }], body: readFileSync("datasets/demo/facture-demo.pdf").toString("base64") });
+        await command("Fetch.fulfillRequest", { requestId, responseCode: 200, responseHeaders: [{ name: "Content-Type", value: "application/pdf" }, { name: "Access-Control-Allow-Origin", value: baseUrl }, { name: "Access-Control-Allow-Credentials", value: "true" }], body: readFileSync("datasets/demo/facture-demo.pdf").toString("base64") });
         return;
       }
-      const failure = fail && url.pathname.endsWith("/invoices");
+      const failure = fail && (url.pathname.endsWith("/invoices") || url.pathname.endsWith("/dashboard/statistics"));
       const body = failure ? { error: { code: "ui_fixture_error", message: "Erreur de chargement des documents." } } : response(url);
       await command("Fetch.fulfillRequest", { requestId, responseCode: failure ? 500 : 200, responseHeaders: [
-        { name: "Content-Type", value: "application/json" }, { name: "Access-Control-Allow-Origin", value: "http://localhost:3000" }, { name: "Access-Control-Allow-Credentials", value: "true" },
+        { name: "Content-Type", value: "application/json" }, { name: "Access-Control-Allow-Origin", value: baseUrl }, { name: "Access-Control-Allow-Credentials", value: "true" },
       ], body: Buffer.from(JSON.stringify(body)).toString("base64") });
     }
   });
   await command("Page.enable"); await command("Runtime.enable");
   await command("Fetch.enable", { patterns: [{ urlPattern: "*/api/v1/*" }] });
+  if (process.argv.includes("--inspect-dashboard")) {
+    await layout("/dashboard", 1440);
+    await pause(2200);
+    console.log(await evaluate(`JSON.stringify(Array.from(document.querySelectorAll('.recharts-wrapper')).map(el=>({width:el.clientWidth,height:el.clientHeight,paths:[...el.querySelectorAll('path')].map(p=>p.getAttribute('d')?.slice(0,180)),svgs:[...el.querySelectorAll('svg')].map(svg=>({width:svg.getAttribute('width'),height:svg.getAttribute('height'),viewBox:svg.getAttribute('viewBox'),rect:svg.getBoundingClientRect().toJSON(),transform:getComputedStyle(svg).transform,style:svg.getAttribute('style')}))})))`));
+    await screenshot('analytics-inspection');
+  } else if (process.argv.includes("--performance-only")) {
+    const samples = [];
+    await command("Performance.enable");
+    await command("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+    for (let run = 0; run < 3; run++) {
+      for (const route of ["/invoices", "/clients", "/register"]) {
+        await navigate(route);
+        const before = Object.fromEntries((await command("Performance.getMetrics")).metrics.map(m => [m.name, m.value]));
+        const frames = await evaluate(`new Promise(resolve => {const gaps=[];let start,last;function tick(now){start??=now;if(last)gaps.push(now-last);last=now;if(now-start<1000)requestAnimationFrame(tick);else resolve({frames:gaps.length,maxGap:Math.max(...gaps),over32:gaps.filter(v=>v>32).length});}requestAnimationFrame(tick);})`);
+        const after = Object.fromEntries((await command("Performance.getMetrics")).metrics.map(m => [m.name, m.value]));
+        samples.push({ run, route, ...frames, taskMs: (after.TaskDuration-before.TaskDuration)*1000, heapMB: after.JSHeapUsedSize/1048576 });
+      }
+    }
+    const name = process.argv.find(arg => arg.startsWith("--label="))?.slice(8) ?? "sample";
+    writeFileSync(path.join(output, `performance-${name}.json`), JSON.stringify(samples, null, 2));
+    console.log(`Performance ${name}: ${samples.length} samples captured`);
+    process.exitCode = 0;
+  } else {
   for (const width of [1440, 1024, 768, 390, 320]) {
     for (const route of ["/login", "/register", "/accept-invite", "/dashboard", "/invoices", "/clients", "/review", "/exports", "/team", "/received-invites", "/invoices/invoice-0"]) {
       await layout(route, width, [1440, 390].includes(width) ? `${route.replaceAll("/", "-").slice(1)}-${width}` : undefined);
@@ -165,6 +207,37 @@ try {
   await clickText('[role=tab]', 'Invitations');
   await screenshot("team-invitations-1440");
   results.push("PASS team management and API key tabs");
+  await layout("/dashboard", 1440, "analytics-1440");
+  await until(() => evaluate("!!document.querySelector('[data-testid=validated-ttc]')"), "validated TTC total");
+  assert.ok(await evaluate("document.querySelector('[data-testid=validated-ttc]').innerText.includes('1 200,00')"));
+  assert.ok(await evaluate("document.body.innerText.includes('Membres de l’organisation')"));
+  await evaluate("(() => {const select=document.getElementById('dashboard-period');select.value='30d';select.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  await until(() => Promise.resolve(requests.some(url => url.includes('/dashboard/statistics?') && url.includes('period=30d'))), "period statistics request");
+  await evaluate("(() => {const select=document.getElementById('dashboard-client');select.value='client-0';select.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  await until(() => Promise.resolve(requests.some(url => url.includes('/dashboard/statistics?') && url.includes('client_folder_id=client-0'))), "client statistics request");
+  results.push("PASS exact TTC display and period/client filters");
+  await evaluate("document.querySelector('[aria-label=\"Réduire la navigation\"]').click()");
+  await pause(400);
+  assert.equal(await evaluate("Math.round(document.getElementById('workspace-sidebar').getBoundingClientRect().width)"), 80);
+  assert.ok(await evaluate("!!document.querySelector('nav[aria-label=\"Navigation principale\"] a[title=\"Factures\"]')"));
+  results.push("PASS collapsible desktop navigation and accessible labels");
+  member = true;
+  const memberStart = requests.length;
+  await layout("/dashboard", 390, "analytics-member-390");
+  assert.equal(await evaluate("document.body.innerText.includes('Membres de l’organisation')"), false);
+  assert.equal(requests.slice(memberStart).some(url => /\/members(?:\?|$)/.test(url)), false);
+  member = false;
+  results.push("PASS member dashboard hides organization members and issues no member request");
+  processing = true;
+  await layout("/invoices/invoice-0", 390, "ocr-processing-390");
+  await until(() => evaluate("!!document.querySelector('.is-scanning')"), "real processing state starts scan");
+  await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.scan-document i')).animationName"), 'none');
+  processing = false;
+  await command("Emulation.setEmulatedMedia", { features: [] });
+  await layout("/invoices/invoice-0", 390);
+  assert.equal(await evaluate("!!document.querySelector('.is-scanning')"), false);
+  results.push("PASS scanner follows processing state, stops on completion, respects reduced motion");
   empty = true;
   await layout("/invoices", 390, "invoices-empty-390");
   assert.ok(await evaluate("document.body.innerText.includes('Aucune facture pour le moment')"));
@@ -172,9 +245,16 @@ try {
   await layout("/invoices", 390, "invoices-error-390");
   await until(() => evaluate("document.body.innerText.includes('Erreur de chargement des documents.')"), "error state");
   results.push("PASS empty and API error states");
+  await layout("/dashboard", 390, "analytics-error-390");
+  assert.ok(await evaluate("!!document.querySelector('[role=alert]')"));
+  fail = false;
+  await clickText('button', 'Réessayer');
+  await until(() => evaluate("!!document.querySelector('[data-testid=validated-ttc]')"), "dashboard recovery");
+  results.push("PASS statistics API error recovery");
   assert.deepEqual(errors, [], "No uncaught browser exceptions");
   writeFileSync(path.join(output, "results.json"), JSON.stringify({ mode: "browser-only API fixtures; no backend mutations", results, errors }, null, 2));
   console.log(results.join("\n"));
+  }
 } catch (error) {
   writeFileSync(path.join(output, "results.json"), JSON.stringify({ mode: "browser-only API fixtures; no backend mutations", results, errors, failure: String(error) }, null, 2));
   await screenshot("failure").catch(() => {});

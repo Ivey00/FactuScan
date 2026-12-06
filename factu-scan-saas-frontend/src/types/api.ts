@@ -317,3 +317,45 @@ export type ApiKeyPage = {
   page: number;
   page_size: number;
 };
+
+export type CurrencyTotal = {
+  currency: string;
+  total_ttc: string;
+  average_ttc: string;
+  invoice_count: number;
+};
+
+export type MonthlyActivity = {
+  month: string;
+  invoices: number;
+  validated: number;
+};
+
+export type ClientActivity = {
+  id: string;
+  name: string;
+  invoices: number;
+  validated: number;
+};
+
+export type SupplierActivity = {
+  name: string;
+  client_id: string;
+  client_name: string;
+  invoices: number;
+  validated: number;
+};
+
+export type DashboardStatistics = {
+  period: "all" | "30d" | "90d" | "365d";
+  generated_at: string;
+  total_invoices: number;
+  status_counts: Record<string, number>;
+  client_count: number;
+  supplier_count: number;
+  validated_amounts: Array<CurrencyTotal>;
+  invoices_outside_ttc: number;
+  monthly: Array<MonthlyActivity>;
+  client_activity: Array<ClientActivity>;
+  suppliers: Array<SupplierActivity>;
+};

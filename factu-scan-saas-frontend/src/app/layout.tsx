@@ -4,6 +4,7 @@ import { Providers } from "@/lib/providers";
 import { appearanceBootstrap } from "@/lib/appearance";
 import "./globals.css";
 import "@/styles/tokens.css";
+import "@/styles/motion.css";
 
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",

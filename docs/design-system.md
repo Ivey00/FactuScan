@@ -1,5 +1,7 @@
 # FactuScan — Neumorphic Design System (v1)
 
+> Historical specification. The application now uses the [Bento design system](ui-redesign.md) and [motion and analytics system](motion-and-analytics.md). Follow those documents and `src/styles/tokens.css` for current work; do not reintroduce the shadows described below.
+
 ## Purpose and scope
 Build a professional, accessible accounting SaaS with a cool-grey soft-neumorphic visual identity. Apply this system consistently to authentication, dashboard, invoice upload, invoice review, client folders, team management, subscription usage, VAT rules, and exports. This document is a visual/interaction specification, not a substitute for the professor's functional requirements.
 

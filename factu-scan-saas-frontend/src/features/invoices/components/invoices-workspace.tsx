@@ -13,12 +13,13 @@ import { InvoiceTable } from "./invoice-table";
 import { InvoiceUpload } from "./invoice-upload";
 import { UsageCard } from "./usage-card";
 import { SoftTabs, SoftTabsContent, SoftTabsList, SoftTabsTrigger } from "@/components/ui/soft/soft-tabs";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function InvoicesWorkspace() {
   const { organization } = useOrganization();
   const params = useSearchParams();
   const [tab, setTab] = useState(params.get("tab") === "upload" ? "upload" : "list");
-  const [filters, setFilters] = useState({ page: 1, search: "", status: "", client: params.get("client") ?? "" });
+  const [filters, setFilters] = useState({ page: 1, search: "", status: Object.hasOwn(invoiceStatuses, params.get("status") ?? "") ? params.get("status")! : "", client: params.get("client") ?? "" });
   const invoices = useInvoices(organization.id, filters);
   const clients = useClients(organization.id);
   const update = (value: Partial<typeof filters>) => setFilters({ ...filters, ...value, page: 1 });
@@ -33,7 +34,7 @@ export function InvoicesWorkspace() {
           <div><label htmlFor="invoice-status" className="mb-2 block text-xs font-medium">État</label><select id="invoice-status" value={filters.status} onChange={(event) => update({ status: event.target.value })} className="soft-focus soft-input min-h-12 w-full rounded-2xl bg-[var(--surface)] px-3 text-sm"><option value="">Tous les états</option>{Object.entries(invoiceStatuses).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}</select></div>
           <div><label htmlFor="invoice-client" className="mb-2 block text-xs font-medium">Dossier client</label><select id="invoice-client" value={filters.client} onChange={(event) => update({ client: event.target.value })} className="soft-focus soft-input min-h-12 w-full rounded-2xl bg-[var(--surface)] px-3 text-sm"><option value="">Tous les dossiers</option>{clients.data?.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}</select></div>
         </div>
-        {invoices.isPending && <p role="status" className="py-10">Chargement des factures…</p>}
+        {invoices.isPending && <div role="status" className="space-y-3 py-5"><span className="sr-only">Chargement des factures…</span>{[0, 1, 2, 3].map(row => <Skeleton key={row} className="h-16 w-full" />)}</div>}
         {invoices.error && <div className="py-8"><p role="alert" className="mb-4 text-sm text-[var(--error)]">{invoices.error.message}</p><SoftButton onClick={() => invoices.refetch()}>Réessayer</SoftButton></div>}
         {invoices.data && <><InvoiceTable invoices={invoices.data.items} /><div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--text)]/10 pt-5 text-xs"><span>{invoices.data.total} document(s)</span><div className="flex items-center gap-3"><SoftButton variant="secondary" className="text-xs" disabled={filters.page <= 1} onClick={() => setFilters({ ...filters, page: filters.page - 1 })}>Précédent</SoftButton><span>Page {filters.page}</span><SoftButton variant="secondary" className="text-xs" disabled={filters.page * invoices.data.page_size >= invoices.data.total} onClick={() => setFilters({ ...filters, page: filters.page + 1 })}>Suivant</SoftButton></div></div></>}
       </SoftCard>

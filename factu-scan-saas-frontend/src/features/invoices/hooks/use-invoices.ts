@@ -24,6 +24,7 @@ export function useUploadInvoice(organizationId: string) {
   const { handlePlanError } = usePlans();
   return useMutation({ mutationFn: ({ clientId, file, onProgress }: { clientId: string; file: File; onProgress?: (percent: number) => void }) => invoicesApi.upload(organizationId, clientId, file, onProgress), onSuccess: () => {
     cache.invalidateQueries({ queryKey: ["invoices", organizationId] });
+    cache.invalidateQueries({ queryKey: ["dashboard-statistics", organizationId] });
     cache.invalidateQueries({ queryKey: ["usage", organizationId] });
     toast.success("Facture déposée. Le traitement OCR est en attente.");
   }, onError: handlePlanError });
@@ -33,6 +34,7 @@ export function useRetryInvoice(organizationId: string, id: string) {
   const cache = useQueryClient();
   return useMutation({ mutationFn: () => invoicesApi.retry(organizationId, id), onSuccess: () => {
     cache.invalidateQueries({ queryKey: ["invoice", organizationId, id] });
+    cache.invalidateQueries({ queryKey: ["dashboard-statistics", organizationId] });
     toast.success("Traitement relancé, sans décompte de pages supplémentaire.");
   }});
 }
@@ -45,6 +47,7 @@ export function useReprocessInvoice(organizationId: string, id: string) {
     cache.invalidateQueries({ queryKey: ["review-history", organizationId, id] });
     cache.invalidateQueries({ queryKey: ["review-queue", organizationId] });
     cache.invalidateQueries({ queryKey: ["invoices", organizationId] });
+    cache.invalidateQueries({ queryKey: ["dashboard-statistics", organizationId] });
     toast.success("Nouvelle lecture programmée, sans décompte de pages supplémentaire.");
   }});
 }

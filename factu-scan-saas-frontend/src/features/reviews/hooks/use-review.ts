@@ -26,7 +26,7 @@ type Command = { save: CorrectionRequest } | { action: ReviewAction; revision: n
 export function useReviewCommand(org: string, id: string) {
   const cache = useQueryClient();
   function invalidate() {
-    for (const key of ["invoice", "invoices", "invoice-duplicates", "review-history", "review-queue", "export-preview"])
+    for (const key of ["invoice", "invoices", "invoice-duplicates", "review-history", "review-queue", "export-preview", "dashboard-statistics"])
       cache.invalidateQueries({ queryKey: [key, org] });
   }
   return useMutation({ mutationFn: (command: Command) => "save" in command ? reviewsApi.save(org, id, command.save) : reviewsApi.action(org, id, command.action, command.revision, command.reason),

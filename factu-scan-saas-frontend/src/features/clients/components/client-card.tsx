@@ -16,7 +16,7 @@ export function ClientCard({ client, canManage }: { client: ClientView; canManag
   const [name, setName] = useState(client.name);
   const rename = useRenameClient(client.organization_id);
   const remove = useDeleteClient(client.organization_id);
-  return <SoftCard>
+  return <SoftCard className="action-card h-full">
     <div className="flex min-w-0 items-center gap-3"><span className="icon-tile"><FolderOpen aria-hidden="true" size={22} /></span><h2 className="min-w-0 break-words font-semibold">{client.name}</h2></div>
     <p className="mt-4 text-xs text-[var(--muted-text)]">Créé le {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(client.created_at))}</p>
     <div className="mt-5 flex flex-wrap items-center gap-2">

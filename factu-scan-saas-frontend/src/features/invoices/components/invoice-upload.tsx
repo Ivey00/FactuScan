@@ -9,6 +9,9 @@ import { SoftCard } from "@/components/ui/soft/soft-card";
 import { useOrganization } from "@/components/layout/app-shell";
 import { useClients } from "@/features/clients/hooks/use-clients";
 import { useUploadInvoice } from "../hooks/use-invoices";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { fadeUp } from "@/lib/motion";
+import { AnimatedProgress } from "@/components/ui/motion";
 
 export function InvoiceUpload({ onUploaded }: { onUploaded?: () => void }) {
   const { organization } = useOrganization();
@@ -18,6 +21,7 @@ export function InvoiceUpload({ onUploaded }: { onUploaded?: () => void }) {
   const [fileError, setFileError] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
   const upload = useUploadInvoice(organization.id);
+  const reduce = useReducedMotion();
   const selected = folder || clients.data?.[0]?.id || "";
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     accept: { "application/pdf": [".pdf"], "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"], "image/tiff": [".tif", ".tiff"] },
@@ -42,16 +46,16 @@ export function InvoiceUpload({ onUploaded }: { onUploaded?: () => void }) {
           {clients.data.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
         </select>
       </div>
-      <div {...getRootProps()} className={`upload-zone soft-focus flex min-h-56 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-5 text-center ${isDragActive ? "border-[var(--brand)]" : "border-[var(--muted-text)]/40"}`}>
+      <div {...getRootProps()} data-drag-active={isDragActive} className={`upload-zone soft-focus flex min-h-56 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-5 text-center ${isDragActive ? "border-[var(--brand)]" : "border-[var(--muted-text)]/40"}`}>
         <input {...getInputProps({ "aria-label": "Choisir une facture PDF ou image" })} />
         <FileUp aria-hidden="true" className="mb-3 text-[var(--brand-hover)]" size={28} />
         <span className="text-sm font-medium">{isDragActive ? "Déposez le document ici" : "Glissez votre facture ici"}</span>
         <span className="mt-2 text-xs text-[var(--muted-text)]">ou cliquez pour choisir un fichier</span><span className="mt-4 text-xs text-[var(--muted-text)]">PDF, PNG, JPEG, TIFF · 20 Mo maximum</span>
       </div>
-      {file && <div className="flex min-w-0 items-center gap-2 text-sm"><span className="min-w-0 flex-1 break-all">{file.name} <span className="text-xs text-[var(--muted-text)]">({(file.size / 1024).toFixed(0)} Ko)</span></span><button type="button" aria-label="Retirer le fichier" disabled={upload.isPending} onClick={() => setFile(null)} className="soft-focus flex size-11 shrink-0 items-center justify-center rounded-xl"><X size={18} /></button></div>}
+      <AnimatePresence initial={false}>{file && <motion.div key={file.name + file.lastModified} variants={fadeUp} initial={reduce ? false : "hidden"} animate="visible" exit={reduce ? undefined : "exit"} className="flex min-w-0 items-center gap-2 rounded-xl border border-border bg-[var(--brand-light)] p-3 text-sm"><span className="min-w-0 flex-1 break-all">{file.name} <span className="text-xs text-[var(--muted-text)]">({(file.size / 1024).toFixed(0)} Ko)</span></span><button type="button" aria-label="Retirer le fichier" disabled={upload.isPending} onClick={() => setFile(null)} className="soft-focus flex size-11 shrink-0 items-center justify-center rounded-xl"><X size={18} /></button></motion.div>}</AnimatePresence>
       {(fileError || upload.error) && <p role="alert" className="text-sm text-[var(--error)]">{fileError || upload.error?.message}</p>}
       <SoftButton type="submit" disabled={!file || !selected || upload.isPending} className="w-full gap-2">{upload.isPending ? <><LoaderCircle className="animate-spin" aria-hidden="true" />Envoi en cours…</> : "Déposer et lancer la lecture"}</SoftButton>
-      {upload.isPending && <div role="status"><progress aria-label="Progression de l’envoi" value={progress ?? undefined} max={100} className="h-2 w-full accent-[var(--brand-hover)]" /><p className="mt-2 text-xs text-[var(--muted-text)]">{progress === null ? "Envoi du fichier…" : progress < 100 ? `${progress} % envoyés` : "Fichier envoyé, enregistrement en cours…"}</p></div>}
+      {upload.isPending && <div role="status">{progress === null ? <progress aria-label="Envoi du fichier en cours" max={100} className="h-2 w-full accent-[var(--brand-hover)]" /> : <AnimatedProgress label="Progression de l’envoi" value={progress} max={100} />}<p className="mt-2 text-xs text-[var(--muted-text)]">{progress === null ? "Envoi du fichier…" : progress < 100 ? `${progress} % envoyés` : "Fichier envoyé, enregistrement en cours…"}</p></div>}
       {upload.isSuccess && <p role="status" className="text-sm text-[var(--success)]">Facture enregistrée. Retrouvez son état dans la liste.</p>}
       <p className="text-xs leading-relaxed text-[var(--muted-text)]">PDF, PNG, JPEG ou TIFF · 20 Mo · 20 pages maximum par document.</p>
     </form>}

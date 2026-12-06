@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 import { SoftCard } from "./soft/soft-card";
 import { Skeleton } from "./skeleton";
+import { AnimatedNumber } from "./motion";
 
 export function KpiCard({ label, value, Icon, hint, error, pending }: {
   label: string; value?: number; Icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
@@ -8,7 +9,7 @@ export function KpiCard({ label, value, Icon, hint, error, pending }: {
 }) {
   return <SoftCard className="flex h-full flex-col">
     <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-medium text-[var(--muted-text)]">{label}</h2><span className="icon-tile"><Icon size={20} aria-hidden /></span></div>
-    {pending ? <div role="status" className="my-4"><span className="sr-only">Chargement de {label}</span><Skeleton className="h-10 w-24" /></div> : error ? <p role="alert" className="my-4 text-xs text-[var(--error)]">{error}</p> : <p className="font-heading my-3 text-4xl font-semibold tabular-nums">{value?.toLocaleString("fr-FR") ?? "—"}</p>}
+    {pending ? <div role="status" className="my-4"><span className="sr-only">Chargement de {label}</span><Skeleton className="h-10 w-24" /></div> : error ? <p role="alert" className="my-4 text-xs text-[var(--error)]">{error}</p> : <p className="font-heading my-3 text-4xl font-semibold tabular-nums">{value === undefined ? "—" : <AnimatedNumber value={value} options={{ maximumFractionDigits: 0 }} />}</p>}
     <div className="mt-auto text-xs text-[var(--muted-text)]">{hint}</div>
   </SoftCard>;
 }

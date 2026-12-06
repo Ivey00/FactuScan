@@ -8,7 +8,7 @@ import type { InvoiceUpdateRequest, ReasonRequest } from "@/types/api";
 export function useInvoiceLifecycle(org: string, id: string) {
   const cache = useQueryClient();
   function refresh() {
-    for (const key of ["invoices", "invoice", "review", "review-history", "review-queue", "invoice-duplicates", "export-preview"])
+    for (const key of ["invoices", "invoice", "review", "review-history", "review-queue", "invoice-duplicates", "export-preview", "dashboard-statistics"])
       cache.invalidateQueries({ queryKey: [key, org] });
   }
   const update = useMutation({ mutationFn: (body: InvoiceUpdateRequest) => invoicesApi.update(org, id, body), onSuccess: invoice => {

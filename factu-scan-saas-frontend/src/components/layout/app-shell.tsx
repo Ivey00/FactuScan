@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileScan, LogOut, Menu, ChevronDown, ShieldCheck } from "lucide-react";
+import { FileScan, LogOut, Menu, ChevronDown, ShieldCheck, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { SoftButton } from "@/components/ui/soft/soft-button";
@@ -15,6 +15,7 @@ import { selectOrganization, useSelectedOrganization } from "@/lib/organization-
 import { InvitationNotification, ReceivedInvitations } from "@/features/team/components/received-invitations";
 import { PlansButton, PlansProvider } from "@/features/subscriptions/components/plans-provider";
 import { AppearanceButton } from "./appearance-button";
+import { PageTransition } from "@/components/ui/motion";
 
 const OrganizationContext = createContext<{ organization: Organization; user: AuthSession["user"] } | null>(null);
 
@@ -30,6 +31,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const selected = useSelectedOrganization();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
     if (session.isSuccess && !session.data) router.replace("/login");
   }, [session.isSuccess, session.data, router]);
@@ -41,13 +43,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (!organization) return <main className="mx-auto w-full max-w-2xl space-y-5 p-6"><h1 className="font-heading text-2xl font-bold">Rejoindre votre cabinet</h1><p>Votre compte est connecté. Acceptez une invitation pour accéder à un espace.</p><ReceivedInvitations /><SoftButton variant="secondary" onClick={() => logout.mutate()}>Se déconnecter</SoftButton>{logout.error && <p role="alert">{logout.error.message}</p>}</main>;
   return <OrganizationContext value={{ organization, user }}>
     <PlansProvider key={organization.id} organization={organization}>
-    <div className="min-h-dvh w-full lg:pl-60">
+    <div className={`workspace-shell min-h-dvh w-full ${collapsed ? "lg:pl-20" : "lg:pl-60"}`}>
       <a href="#main-content" className="soft-focus sr-only fixed top-3 left-3 z-50 rounded-xl bg-[var(--surface)] p-3 focus:not-sr-only">Aller au contenu</a>
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col overflow-y-auto border-r border-border bg-card px-4 py-6 lg:flex" aria-label="Espace FactuScan">
-        <Link href="/dashboard" className="soft-focus mb-10 flex items-center gap-3 rounded-xl px-2 font-heading text-xl font-bold"><span className="icon-tile"><FileScan size={24} aria-hidden="true" /></span>FactuScan</Link>
-        <p className="mb-3 px-3 text-[10px] font-semibold tracking-[0.16em] text-[var(--muted-text)]">ESPACE DE TRAVAIL</p>
-        <Navigation compact />
-        <div className="mt-auto space-y-4 pt-8">
+      <aside id="workspace-sidebar" className={`workspace-sidebar fixed inset-y-0 left-0 z-40 hidden flex-col overflow-y-auto border-r border-border bg-card py-6 lg:flex ${collapsed ? "w-20 px-2" : "w-60 px-4"}`} aria-label="Espace FactuScan">
+        <div className={`mb-6 flex gap-2 ${collapsed ? "flex-col items-center" : "items-center justify-between"}`}><Link href="/dashboard" aria-label="FactuScan, vue d’ensemble" className="soft-focus flex min-w-0 items-center gap-2 rounded-xl font-heading text-lg font-bold"><span className="icon-tile"><FileScan size={24} aria-hidden="true" /></span>{!collapsed && "FactuScan"}</Link><button type="button" onClick={() => setCollapsed(value => !value)} aria-controls="workspace-sidebar" aria-expanded={!collapsed} aria-label={collapsed ? "Développer la navigation" : "Réduire la navigation"} title={collapsed ? "Développer la navigation" : "Réduire la navigation"} className="soft-focus flex size-9 shrink-0 items-center justify-center rounded-lg text-[var(--muted-text)] hover:bg-muted">{collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}</button></div>
+        <p className={`mb-3 px-3 text-[10px] font-semibold tracking-[0.16em] text-[var(--muted-text)] ${collapsed ? "sr-only" : ""}`}>ESPACE DE TRAVAIL</p>
+        <Navigation compact collapsed={collapsed} />
+        <div className={`mt-auto space-y-4 pt-8 ${collapsed ? "hidden" : ""}`}>
           <div className="rounded-2xl border border-border bg-[var(--background)] p-4"><ShieldCheck size={20} className="mb-3 text-[var(--brand-hover)]" aria-hidden="true" /><p className="text-sm font-semibold">Votre cabinet, au clair.</p><p className="mt-2 text-xs leading-relaxed text-[var(--muted-text)]">Vos documents et vos collaborateurs dans un seul espace.</p><PlansButton className="mt-4 w-full text-xs" /></div>
           <div className="flex min-w-0 items-center gap-3 border-t border-border px-2 pt-4"><span className="icon-tile text-sm font-bold" aria-hidden="true">{user.full_name.slice(0, 1).toUpperCase()}</span><div className="min-w-0"><p className="truncate text-sm font-semibold">{user.full_name}</p><p className="mt-1 truncate text-xs text-[var(--muted-text)]">{user.email}</p></div></div>
         </div>
@@ -76,7 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main id="main-content" tabIndex={-1} className="mx-auto min-w-0 max-w-[1440px] px-4 py-6 outline-none sm:px-6 lg:px-8 lg:py-8">
         <PageBreadcrumbs />
         {logout.error && <p role="alert" className="mb-5 text-[var(--error)]">{logout.error.message}</p>}
-        <div key={organization.id}>{children}</div>
+        <PageTransition key={organization.id}>{children}</PageTransition>
       </main>
     </div>
     </PlansProvider>
