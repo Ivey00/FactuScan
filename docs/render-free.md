@@ -164,6 +164,7 @@ The script creates uniquely named temporary containers and an isolated test data
 | First visit takes a long time | Allow the sleeping service to wake up; check deployment status and logs. |
 | Database unavailable at startup | Check database expiry/status and the automatically supplied internal `DATABASE_URL`. |
 | Build cannot find frontend/backend files | Use repository root context and `deploy/render/Dockerfile`, not a subdirectory root. |
+| Build fails copying `/ui/public` | Deploy the latest Dockerfile, which creates this optional directory during the build. Git does not preserve empty directories. |
 | Login works locally but fails on the hosted URL | Use the single Render URL; remove old direct-API overrides; check `FRONTEND_URL` and secure cookies. |
 | Invoice remains pending after restart | Allow lease recovery; inspect logs; ensure `PROCESSING_MODE=embedded`. |
 | Image rejected for resolution | Resize below four megapixels for this free profile. |

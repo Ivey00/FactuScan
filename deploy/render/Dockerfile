@@ -8,7 +8,8 @@ COPY factu-scan-saas-frontend/ ./
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXT_PUBLIC_API_URL=/api/v1 \
     INTERNAL_API_URL=http://127.0.0.1:8000
-RUN npm run build
+# Git does not preserve an empty public directory; the runtime COPY needs it.
+RUN mkdir -p public && npm run build
 
 FROM python:3.12-slim-bookworm AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \

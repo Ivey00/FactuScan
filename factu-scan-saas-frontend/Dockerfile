@@ -8,7 +8,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ARG NEXT_PUBLIC_API_URL=http://localhost:8000
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 COPY . .
-RUN npm run build
+# Git does not preserve an empty public directory; the runtime COPY needs it.
+RUN mkdir -p public && npm run build
 
 FROM node:24-bookworm-slim AS runner
 WORKDIR /app
