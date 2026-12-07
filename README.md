@@ -1,5 +1,7 @@
 # FactuScan
 
+**Live website:** [https://factuscan-free.onrender.com/](https://factuscan-free.onrender.com/)
+
 Multi-tenant invoice processing for accounting firms and SMEs. Existing stack:
 Next.js App Router / TypeScript / Tailwind v4 / shadcn Base UI, FastAPI,
 PostgreSQL, Redis and Celery. UI copy starts in French.
