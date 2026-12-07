@@ -12,12 +12,12 @@ from app.modules.invoices.repository import InvoiceRepository
 from app.modules.invoices.schemas import ExtractionView, InvoiceDetail, InvoicePage, InvoiceView, IssueView
 from app.modules.subscriptions.service import UsageService
 from app.processing.documents import inspect_document
-from app.storage.local import LocalStorage
+from app.storage.factory import get_storage
 
 
 class InvoiceService:
     def __init__(self, db: Session):
-        self.db, self.repository, self.storage = db, InvoiceRepository(db), LocalStorage()
+        self.db, self.repository, self.storage = db, InvoiceRepository(db), get_storage(db)
 
     def get(self, organization_id: UUID, invoice_id: UUID) -> Invoice:
         invoice = self.repository.get(organization_id, invoice_id)

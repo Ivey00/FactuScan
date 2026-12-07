@@ -3,6 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, File, Form, Query, UploadFile
 from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 
 from app.api.dependencies import CurrentOrganization, CurrentUser, Database
 from app.api.integration_access import InvoiceReadAccess, InvoiceUploadAccess
@@ -59,7 +60,8 @@ def original(invoice_id: UUID, access: InvoiceReadAccess, db: Database, download
     if not path.is_file():
         raise DomainError(404, "file_missing", "Le document original est indisponible.")
     return FileResponse(path, media_type=invoice.mime_type, filename=invoice.original_filename,
-                        content_disposition_type="attachment" if download else "inline")
+                        content_disposition_type="attachment" if download else "inline",
+                        background=BackgroundTask(service.storage.release, path))
 
 
 @router.get("/{invoice_id}/duplicates", response_model=InvoicePage)

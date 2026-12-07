@@ -50,8 +50,8 @@ def inspect_document(data: bytes, supplied_mime: str | None) -> DocumentInfo:
                         raise DomainError(413, "page_limit", "Trop de pages dans le document.")
                     for frame in range(count):
                         image.seek(frame)
-                        if image.width * image.height > MAX_PIXELS:
-                            raise ValueError("Image too large")
+                        if image.width * image.height > settings.max_image_pixels:
+                            raise DomainError(413, "image_resolution", "La résolution de l’image dépasse la capacité de ce déploiement. Réduisez sa résolution avant de la déposer.")
                         image.load()
                     mime, extension = FORMATS[image.format]
                     info = DocumentInfo(mime, extension, count)
@@ -78,7 +78,7 @@ def document_images(path, mime: str, page_numbers: set[int] | None = None):
                     continue
                 with PDF_LOCK, closing(pdf[index]) as page:
                     width, height = page.get_size()
-                    scale = min(3, (16_000_000 / (width * height)) ** 0.5)
+                    scale = min(3, (get_settings().ocr_max_pixels / (width * height)) ** 0.5)
                     with closing(page.render(scale=scale)) as bitmap:
                         image = bitmap.to_pil().convert("RGB")
                 yield image  # Release the PDFium lock before slow OCR work.

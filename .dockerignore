@@ -19,3 +19,13 @@
 !storage/models/field-confidence-v1.json
 **/__pycache__/
 **/*.pyc
+!factu-scan-saas-frontend/
+!factu-scan-saas-frontend/**
+factu-scan-saas-frontend/node_modules/
+factu-scan-saas-frontend/.next/
+factu-scan-saas-frontend/.env*
+factu-scan-saas-frontend/*.tsbuildinfo
+factu-scan-saas-frontend/.git/
+!deploy/
+!deploy/render/
+!deploy/render/**

@@ -60,6 +60,15 @@ HT + TVA calculation when TTC is missing, see [image OCR recovery](docs/image-oc
 For the review workflow, API contracts, audit schema, export formats and tests,
 see [human review and Excel/CSV exports](docs/review-and-export.md).
 
+## Deploy a free Render demo
+
+Use the included [`render.yaml`](render.yaml) and follow the [Render free deployment guide](docs/render-free.md).
+This profile combines Next.js, FastAPI and sequential OCR in one free web service,
+with originals and jobs stored in PostgreSQL. It requires no paid worker, Redis,
+shared disk, or separate storage account. Render's free database expires after
+30 days, so this is a demo deployment with a backup plan, not permanent hosting.
+The normal local Docker/Celery workflow below remains available.
+
 ## Start everything with Docker
 
 The palette button on the login pages and application top bar switches between

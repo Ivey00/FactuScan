@@ -1,0 +1,44 @@
+# Free DEMO: one sleeping web service + one Postgres database (expires after 30 days).
+# No paid worker, Redis, disk, cron, or automatic preview resources.
+services:
+  - type: web
+    name: factuscan-free
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /ready
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: factuscan-free-db
+          property: connectionString
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: STORAGE_BACKEND
+        value: database
+      - key: PROCESSING_MODE
+        value: embedded
+      - key: ML_CONFIDENCE_ENABLED
+        value: "false"
+      - key: EMAIL_TRANSPORT
+        value: disabled
+      - key: DATABASE_STORAGE_LIMIT_MB
+        value: "500"
+      - key: OCR_MAX_PIXELS
+        value: "4000000"
+      - key: MAX_IMAGE_PIXELS
+        value: "4000000"
+      - key: OCR_TIMEOUT_SECONDS
+        value: "120"
+
+databases:
+  - name: factuscan-free-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    databaseName: factuscan
+    user: factuscan
+    ipAllowList: []

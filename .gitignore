@@ -45,6 +45,7 @@ Desktop.ini
 
 # Local browser verification artifacts
 .qa/
+/backups/
 
 # Private document originals and processing outputs
 /storage/uploads/*

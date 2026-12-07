@@ -27,3 +27,7 @@ class LocalStorage:
 
     def remove(self, key: str) -> None:
         self.path(key).unlink(missing_ok=True)
+
+    def release(self, path: Path) -> None:
+        # Local originals are durable files, not disposable materialized copies.
+        pass

@@ -42,7 +42,9 @@ class InvitationService:
     def delivery(self, organization_id, actor_id):
         self.team.authorize(organization_id, actor_id)
         local = local_delivery()
-        return EmailDeliveryView(mode="local" if local else "smtp", local_inbox_url="http://localhost:8025" if local else None)
+        transport = get_settings().email_transport
+        mode = "disabled" if transport == "disabled" else "https" if transport == "resend" else "local" if local else "smtp"
+        return EmailDeliveryView(mode=mode, local_inbox_url="http://localhost:8025" if local else None)
 
     def received(self, user, page, size):
         rows, total = self.repository.received(user.email, page, size)

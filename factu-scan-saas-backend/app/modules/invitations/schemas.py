@@ -57,7 +57,7 @@ class InvitationRegister(InvitationToken):
 
 
 class EmailDeliveryView(BaseModel):
-    mode: Literal["local", "smtp"]
+    mode: Literal["local", "smtp", "https", "disabled"]
     local_inbox_url: str | None
 
 

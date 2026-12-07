@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -24,6 +25,13 @@ class Settings(BaseSettings):
     celery_queue: str = "factuscan"
     tesseract_cmd: str = "tesseract"
     storage_dir: Path = BACKEND_ROOT.parent / "storage" / "uploads"
+    storage_backend: Literal["local", "database"] = "local"
+    processing_mode: Literal["celery", "embedded"] = "celery"
+    email_transport: Literal["smtp", "resend", "disabled"] = "smtp"
+    resend_api_key: str = ""
+    database_storage_limit_mb: int = Field(default=0, ge=0)
+    ocr_max_pixels: int = Field(default=16_000_000, ge=1_000_000, le=25_000_000)
+    max_image_pixels: int = Field(default=25_000_000, ge=1_000_000, le=25_000_000)
     max_upload_mb: int = Field(default=20, ge=1, le=100)
     max_document_pages: int = Field(default=20, ge=1, le=100)
     ocr_timeout_seconds: int = Field(default=30, ge=1, le=120)

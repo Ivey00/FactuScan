@@ -263,7 +263,7 @@ export type InvitationRegister = {
 };
 
 export type EmailDeliveryView = {
-  mode: "local" | "smtp";
+  mode: "local" | "smtp" | "https" | "disabled";
   local_inbox_url: string | null;
 };
 

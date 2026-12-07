@@ -11,7 +11,7 @@ from app.processing.ocr import read_page
 from app.processing.pdf_text import reliable_pdf_pages
 from app.processing.repository import ProcessingRepository
 from app.processing.validation import validate
-from app.storage.local import LocalStorage
+from app.storage.factory import get_storage
 from app.ml.confidence import apply_confidence
 from app.processing.reconciliation import reconcile_amounts
 
@@ -26,9 +26,10 @@ def process_invoice(invoice_id: UUID, session_factory=SessionFactory):
         if claim is None:
             return
         invoice, token = claim
+        storage, path = get_storage(db), None
         try:
             lines, tokens = [], []
-            path = LocalStorage().path(invoice.storage_key)
+            path = storage.path(invoice.storage_key)
             try:
                 direct = reliable_pdf_pages(path) if invoice.mime_type == "application/pdf" else {}
             except (ValueError, OSError, RuntimeError):
@@ -76,3 +77,6 @@ def process_invoice(invoice_id: UUID, session_factory=SessionFactory):
             job.next_dispatch_at = utc_now() + timedelta(seconds=10 * job.attempts)
             job.completed_at = utc_now() if terminal else None
             db.commit()
+        finally:
+            if path is not None:
+                storage.release(path)

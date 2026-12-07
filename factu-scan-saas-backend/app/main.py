@@ -1,4 +1,6 @@
 import logging
+from contextlib import asynccontextmanager
+from threading import Event, Thread
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,7 +14,25 @@ from app.core.errors import install_error_handlers
 from app.db.session import engine
 
 settings = get_settings()
-app = FastAPI(title="FactuScan API", version="0.1.0")
+
+
+@asynccontextmanager
+async def lifespan(app):
+    stop, runner = Event(), None
+    if settings.processing_mode == "embedded":
+        from app.processing.embedded import processing_loop
+        runner = Thread(target=processing_loop, args=(stop,), name="embedded-ocr", daemon=True)
+        runner.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        if runner:
+            import asyncio
+            await asyncio.to_thread(runner.join, 10)
+
+
+app = FastAPI(title="FactuScan API", version="0.1.0", lifespan=lifespan)
 install_error_handlers(app)
 
 
